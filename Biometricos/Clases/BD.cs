@@ -341,6 +341,85 @@ namespace Biometricos.Clases
 
         #endregion
 
+        #region APARATOS PUSH
+
+        // id_biometrico -> num_serie de los aparatos PUSH
+        public Dictionary<int, string> D_ListarPush()
+        {
+            var lista = new Dictionary<int, string>();
+            using (DB2Connection conex = new DB2Connection(ConfigurationManager.ConnectionStrings["ibmconex"].ConnectionString))
+            {
+                conex.Open();
+                using (var cmd = conex.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT id_biometrico, num_serie FROM config_biometricosn WHERE num_serie IS NOT NULL AND num_serie <> '1'";
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            string sn = dr.IsDBNull(1) ? "" : dr.GetValue(1).ToString().Trim();
+                            if (AparatosPush.EsNumSeriePush(sn))
+                                lista[Convert.ToInt32(dr.GetValue(0))] = sn;
+                        }
+                    }
+                }
+            }
+            return lista;
+        }
+
+        // Guarda el SN solo en config_biometricosn (la tabla anterior queda con 1)
+        public int D_GuardarNumSerie(int idBiometrico, string numSerie)
+        {
+            using (DB2Connection conex = new DB2Connection(ConfigurationManager.ConnectionStrings["ibmconex"].ConnectionString))
+            {
+                conex.Open();
+                using (var cmd = conex.CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE config_biometricosn SET num_serie = ? WHERE id_biometrico = ?";
+                    cmd.Parameters.Add("@num_serie", DB2Type.VarChar).Value = numSerie;
+                    cmd.Parameters.Add("@id_biometrico", DB2Type.Integer).Value = idBiometrico;
+                    return cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // Id de otro aparato con ese SN (0 si no hay)
+        public int D_BuscarIdPorNumSerie(string numSerie)
+        {
+            using (DB2Connection conex = new DB2Connection(ConfigurationManager.ConnectionStrings["ibmconex"].ConnectionString))
+            {
+                conex.Open();
+                using (var cmd = conex.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT FIRST 1 id_biometrico FROM config_biometricosn WHERE num_serie = ?";
+                    cmd.Parameters.Add("@num_serie", DB2Type.VarChar).Value = numSerie;
+                    object r = cmd.ExecuteScalar();
+                    return (r == null || r == DBNull.Value) ? 0 : Convert.ToInt32(r);
+                }
+            }
+        }
+
+        // Checadas guardadas en reporte1 de un aparato
+        public DataTable D_ChecadasAparato(int idBiometrico, DateTime desde, DateTime hasta)
+        {
+            using (DB2Connection conex = new DB2Connection(ConfigurationManager.ConnectionStrings["ibmconex"].ConnectionString))
+            using (var cmd = conex.CreateCommand())
+            {
+                cmd.CommandText = "SELECT r.fecha, to_char(extend(r.hora, hour to second),'%H:%M:%S') AS hora, r.num_inc AS num_credencial, " +
+                                  "e.nombreabreviado AS nombre, r.id_biometrico AS biometrico " +
+                                  "FROM reporte1 r, OUTER nrhempleados e WHERE e.numcredencial = r.num_inc " +
+                                  "AND r.id_biometrico = ? AND r.fecha BETWEEN ? AND ? ORDER BY r.fecha DESC, 2 DESC";
+                cmd.Parameters.Add("@id_biometrico", DB2Type.Integer).Value = idBiometrico;
+                cmd.Parameters.Add("@desde", DB2Type.Date).Value = desde.Date;
+                cmd.Parameters.Add("@hasta", DB2Type.Date).Value = hasta.Date;
+                DataTable dt = new DataTable();
+                new DB2DataAdapter(cmd).Fill(dt);
+                return dt;
+            }
+        }
+
+        #endregion
+
         #region USUARIOS
 
         public DataTable D_ListarBiometricos()

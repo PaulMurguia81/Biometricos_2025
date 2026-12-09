@@ -198,6 +198,13 @@ namespace Biometricos.Forms
 
         private void btnConnect_Click(object sender, EventArgs e)
         {
+            // aparato PUSH: muestra sus checadas desde la BD
+            if (EsPushSeleccionado())
+            {
+                MostrarChecadasPush();
+                return;
+            }
+
             Cursor = Cursors.WaitCursor;
 
             int ret = SDK.sta_ConnectTCP(lbSysOutputInfo, IP, "4370", "0");
@@ -363,6 +370,40 @@ namespace Biometricos.Forms
                 MessageBox.Show("No hay datos para Exportar!!!", "Info");
             }
         }
+
+        #region APARATOS PUSH
+
+        private bool EsPushSeleccionado()
+        {
+            if (cbBiometricos.SelectedValue == null) return false;
+            return AparatosPush.Cargar(bd).ContainsKey(Convert.ToInt32(cbBiometricos.SelectedValue));
+        }
+
+        // Checadas del aparato PUSH en reporte1 (periodo seleccionado o el dia de hoy)
+        private void MostrarChecadasPush()
+        {
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                DateTime desde = checkBox_timePeriod.Checked ? stime_log.Value.Date : DateTime.Today;
+                DateTime hasta = checkBox_timePeriod.Checked ? etime_log.Value.Date : DateTime.Today;
+                gv_Attlog.Columns.Clear();
+                gc_Attlog.DataSource = bd.D_ChecadasAparato(Convert.ToInt32(cbBiometricos.SelectedValue), desde, hasta);
+                ShowStatusBar("Biometrico PUSH: " + gv_Attlog.RowCount + " checadas en la BD (" +
+                    desde.ToString("dd/MM/yyyy") + " - " + hasta.ToString("dd/MM/yyyy") + ")", true);
+                btnExcel.Enabled = gv_Attlog.RowCount > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al consultar las checadas: " + ex.Message);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        #endregion
 
         public void ShowStatusBar(string message, bool type)
         {

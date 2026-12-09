@@ -50,10 +50,10 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>38EB545C0BBD8BE6CF883964E44946339A562BCD</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>4D060A0218A0BFA46A859A289021E189B4D7EEC9</ManifestCertificateThumbprint>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>Biometricos_1_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>Biometricos_2_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
     <GenerateManifests>true</GenerateManifests>
@@ -121,6 +121,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Clases\AparatosPush.cs" />
     <Compile Include="Clases\BD.cs" />
     <Compile Include="Clases\E_Biometricos.cs" />
     <Compile Include="Clases\E_Usuarios.cs" />
@@ -215,6 +216,7 @@
       <DesignTime>True</DesignTime>
     </Compile>
     <None Include="Biometricos_1_TemporaryKey.pfx" />
+    <None Include="Biometricos_2_TemporaryKey.pfx" />
     <None Include="Biometricos_TemporaryKey.pfx" />
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
@@ -299,6 +301,17 @@
       <ProductName>.NET Framework 3.5 SP1</ProductName>
       <Install>false</Install>
     </BootstrapperPackage>
+  </ItemGroup>
+  <ItemGroup>
+    <COMReference Include="zkemkeeper">
+      <Guid>{FE9DED34-E159-408E-8490-B720A5E632C7}</Guid>
+      <VersionMajor>1</VersionMajor>
+      <VersionMinor>0</VersionMinor>
+      <Lcid>0</Lcid>
+      <WrapperTool>tlbimp</WrapperTool>
+      <Isolated>False</Isolated>
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </COMReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

@@ -56,6 +56,8 @@
             this.tbBiomet = new System.Windows.Forms.TextBox();
             this.label35 = new System.Windows.Forms.Label();
             this.btnLimpiar = new System.Windows.Forms.Button();
+            this.lbNumSerie = new System.Windows.Forms.Label();
+            this.tbNumSerie = new System.Windows.Forms.TextBox();
             this.gcBiomet = new DevExpress.XtraGrid.GridControl();
             this.gvBiomet = new DevExpress.XtraGrid.Views.Grid.GridView();
             this.lbSysOutputInfo = new System.Windows.Forms.ListBox();
@@ -95,6 +97,8 @@
             this.gbBiomet.Controls.Add(this.tbBiomet);
             this.gbBiomet.Controls.Add(this.label35);
             this.gbBiomet.Controls.Add(this.btnLimpiar);
+            this.gbBiomet.Controls.Add(this.lbNumSerie);
+            this.gbBiomet.Controls.Add(this.tbNumSerie);
             this.gbBiomet.Dock = System.Windows.Forms.DockStyle.Top;
             this.gbBiomet.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.gbBiomet.Location = new System.Drawing.Point(0, 0);
@@ -237,9 +241,9 @@
             // tbDescrip
             // 
             this.tbDescrip.Font = new System.Drawing.Font("Century Gothic", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.tbDescrip.Location = new System.Drawing.Point(1270, 10);
+            this.tbDescrip.Location = new System.Drawing.Point(1188, 10);
             this.tbDescrip.Name = "tbDescrip";
-            this.tbDescrip.Size = new System.Drawing.Size(332, 27);
+            this.tbDescrip.Size = new System.Drawing.Size(250, 27);
             this.tbDescrip.TabIndex = 5;
             // 
             // label31
@@ -247,7 +251,7 @@
             this.label31.AutoSize = true;
             this.label31.Font = new System.Drawing.Font("Century Gothic", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label31.ForeColor = System.Drawing.Color.White;
-            this.label31.Location = new System.Drawing.Point(1160, 14);
+            this.label31.Location = new System.Drawing.Point(1078, 14);
             this.label31.Name = "label31";
             this.label31.Size = new System.Drawing.Size(104, 19);
             this.label31.TabIndex = 972;
@@ -258,7 +262,7 @@
             this.tbUbicacion.Font = new System.Drawing.Font("Century Gothic", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.tbUbicacion.Location = new System.Drawing.Point(822, 11);
             this.tbUbicacion.Name = "tbUbicacion";
-            this.tbUbicacion.Size = new System.Drawing.Size(332, 27);
+            this.tbUbicacion.Size = new System.Drawing.Size(250, 27);
             this.tbUbicacion.TabIndex = 4;
             // 
             // label28
@@ -271,7 +275,28 @@
             this.label28.Size = new System.Drawing.Size(93, 19);
             this.label28.TabIndex = 970;
             this.label28.Text = "Ubicacion:";
-            // 
+            //
+            // lbNumSerie
+            //
+            this.lbNumSerie.AutoSize = true;
+            this.lbNumSerie.Font = new System.Drawing.Font("Century Gothic", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lbNumSerie.ForeColor = System.Drawing.Color.White;
+            this.lbNumSerie.Location = new System.Drawing.Point(1444, 14);
+            this.lbNumSerie.Name = "lbNumSerie";
+            this.lbNumSerie.Size = new System.Drawing.Size(92, 19);
+            this.lbNumSerie.TabIndex = 1029;
+            this.lbNumSerie.Text = "Serie PUSH:";
+            //
+            // tbNumSerie
+            //
+            this.tbNumSerie.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper;
+            this.tbNumSerie.Font = new System.Drawing.Font("Century Gothic", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.tbNumSerie.Location = new System.Drawing.Point(1542, 10);
+            this.tbNumSerie.MaxLength = 50;
+            this.tbNumSerie.Name = "tbNumSerie";
+            this.tbNumSerie.Size = new System.Drawing.Size(150, 27);
+            this.tbNumSerie.TabIndex = 6;
+            //
             // cbMunicipio
             // 
             this.cbMunicipio.Font = new System.Drawing.Font("Century Gothic", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
@@ -504,6 +529,8 @@
         private System.Windows.Forms.Label lbDeviceTime;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Button btnLimpiar;
+        private System.Windows.Forms.Label lbNumSerie;
+        private System.Windows.Forms.TextBox tbNumSerie;
         public System.Windows.Forms.ListBox lbSysOutputInfo;
         public System.Windows.Forms.DataGridView dataGridView1;
     }

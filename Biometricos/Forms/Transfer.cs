@@ -96,6 +96,7 @@ namespace Biometricos.Forms
 
         private void btnConnect_Click(object sender, EventArgs e)
         {
+            if (EsPush(cbBiometricos)) return;
             Cursor = Cursors.WaitCursor;
             int ret = SDK.sta_ConnectTCP(lbSysOutputInfo, IP, "4370", "0");
             if (SDK.GetConnectState())
@@ -407,6 +408,7 @@ namespace Biometricos.Forms
 
         private void btnConnectUP_Click(object sender, EventArgs e)
         {
+            if (EsPush(cbBiometricos1)) return;
             Cursor = Cursors.WaitCursor;
 
             int ret = SDK.sta_ConnectTCP2(lbSysOutputInfo, IP1, "4370", "0");
@@ -498,6 +500,16 @@ namespace Biometricos.Forms
             lvUserInfo2.Items.Clear();
             lstBiometric2.Items.Clear();
             //btnConnectUP_Click(sender, e);
+        }
+
+        // aparato PUSH: avisa y no se conecta por zkemkeeper
+        private bool EsPush(System.Windows.Forms.ComboBox combo)
+        {
+            if (combo.SelectedValue == null || !AparatosPush.Cargar(bd).ContainsKey(Convert.ToInt32(combo.SelectedValue)))
+                return false;
+            MessageBox.Show(AparatosPush.MensajeNoAplica + "\nSus huellas son de otra version y no se pueden transferir.",
+                "Biometrico PUSH", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return true;
         }
 
         private void cbBiometricos1_SelectedIndexChanged(object sender, EventArgs e)

@@ -34,6 +34,7 @@ namespace Biometricos.Forms
         E_Usuarios _Usuarios = new E_Usuarios();
         List<ListViewItem> masterlist;
         string ruta_fotos = @"\\192.9.7.51\Gafetes\fotos\";
+        string snPush; // SN del aparato PUSH conectado (null = zkemkeeper o desconectado)
         #endregion
 
         public UsersForm(Form1 Parent)
@@ -92,6 +93,23 @@ namespace Biometricos.Forms
 
         private void btnConnect_Click(object sender, EventArgs e)
         {
+            // aparato PUSH: se trabaja por el receptor ADMS, sin zkemkeeper
+            if (snPush != null)
+            {
+                DesconectarPush();
+                return;
+            }
+            if (cbBiometricos.SelectedValue != null)
+            {
+                var push = AparatosPush.Cargar(bd);
+                int idBio = Convert.ToInt32(cbBiometricos.SelectedValue);
+                if (push.ContainsKey(idBio))
+                {
+                    ConectarPush(push[idBio]);
+                    return;
+                }
+            }
+
             Cursor = Cursors.WaitCursor;
 
             int ret = SDK.sta_ConnectTCP(lbSysOutputInfo, IP,"4370", "0");
@@ -224,6 +242,7 @@ namespace Biometricos.Forms
 
         private void btnGuardar_Click(object sender, EventArgs e)
         {
+            if (snPush != null) { GuardarPush(true); return; }
             System.Windows.Forms.TextBox txtCardnumber=new System.Windows.Forms.TextBox();
             txtCardnumber.Text = "0000";
             System.Windows.Forms.TextBox txtPassword = new System.Windows.Forms.TextBox();
@@ -279,6 +298,7 @@ namespace Biometricos.Forms
 
         private void btnBorrar_Click(object sender, EventArgs e)
         {
+            if (snPush != null) { BorrarPush(); return; }
             if (lvUserInfo.SelectedItems.Count > 0)
             {
                 ListViewItem selectedItem = lvUserInfo.SelectedItems[0];
@@ -311,6 +331,7 @@ namespace Biometricos.Forms
 
         private void btnEditarUsuario_Click(object sender, EventArgs e)
         {
+            if (snPush != null) { GuardarPush(false); return; }
             System.Windows.Forms.TextBox txtCardnumber = new System.Windows.Forms.TextBox();
             txtCardnumber.Text = "0000";
             System.Windows.Forms.TextBox txtPassword = new System.Windows.Forms.TextBox();
@@ -375,6 +396,203 @@ namespace Biometricos.Forms
             else
                 IP= bd.D_ObtenerIP(objEntidad);            
         }
+
+        #region APARATOS PUSH (por el receptor ADMS)
+
+        private async void ConectarPush(string sn)
+        {
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                snPush = sn;
+                await RefrescarPush(true);
+                btnConnect.Text = "Desconectar";
+                btnConnect.Image = Resources.connected_25px;
+                btnConnect.Refresh();
+                gbUsuario.Visible = true;
+                cbBiometricos.Enabled = false;
+                btnExcel.Enabled = true;
+                tbNIC.Focus();
+            }
+            catch (Exception ex)
+            {
+                snPush = null;
+                MessageBox.Show("No se pudo comunicar con el receptor ADMS:\n" + ex.Message, "Biometrico PUSH",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        private void DesconectarPush()
+        {
+            snPush = null;
+            btnConnect.Text = "Conectar";
+            btnConnect.Image = Resources.disconnected_25px;
+            btnConnect.Refresh();
+            lvUserInfo.Items.Clear();
+            masterlist.Clear();
+            Limpiar();
+            gbUsuario.Visible = false;
+            lbRTOutputInfo.Items.Clear();
+            lbSysOutputInfo.Items.Clear();
+            cbBiometricos.Enabled = true;
+            btnExcel.Enabled = false;
+        }
+
+        // Pide la lista al aparato (si consultar) y la muestra
+        private async Task RefrescarPush(bool consultar)
+        {
+            if (consultar)
+            {
+                int id = await AparatosPush.ConsultarUsuariosAsync(snPush);
+                string r = await AparatosPush.EsperarAsync(snPush, id, 25);
+                if (r != "OK")
+                {
+                    await AparatosPush.CancelarAsync(snPush, id);
+                    lbSysOutputInfo.Items.Add("El aparato no respondió la consulta (" + r + "), se muestra la última lista conocida");
+                }
+            }
+
+            var usuarios = await AparatosPush.UsuariosAsync(snPush);
+            lvUserInfo.Items.Clear();
+            masterlist.Clear();
+            lvUserInfo.BeginUpdate();
+            foreach (var u in usuarios)
+            {
+                // mismas columnas que zkemkeeper: credencial, habilitado, nombre, tarjeta, contraseña, dedo, flag, huella, rol
+                var item = new ListViewItem(u.Pin);
+                item.SubItems.Add("true");
+                item.SubItems.Add(u.Nombre);
+                item.SubItems.Add(u.Tarjeta);
+                item.SubItems.Add("");
+                item.SubItems.Add(string.Join(",", u.Huellas));
+                item.SubItems.Add("");
+                var bio = new List<string>();
+                if (u.Huellas.Count > 0) bio.Add("Huella");
+                if (u.Rostro) bio.Add("Rostro");
+                item.SubItems.Add(bio.Count > 0 ? string.Join(" y ", bio) : "(sin captura)");
+                item.SubItems.Add(u.Privilegio.ToString());
+                lvUserInfo.Items.Add(item);
+                masterlist.Add((ListViewItem)item.Clone());
+            }
+            lvUserInfo.EndUpdate();
+            lbSysOutputInfo.Items.Add("Usuarios en el aparato: " + usuarios.Count);
+        }
+
+        // Mismo formato de nombre que zkemkeeper: apellidos + primer nombre
+        private string NombreParaAparato()
+        {
+            string nombre = tbNombre.Text.Trim();
+            int espacio = nombre.IndexOf(' ');
+            string primero = espacio >= 0 ? nombre.Substring(0, espacio) : nombre;
+            return (tbApellido.Text.Trim() + " " + tbMaterno.Text.Trim() + " " + primero.Trim()).Trim();
+        }
+
+        // Alta o edición; con capturar = true también pone al aparato a capturar la huella
+        private async void GuardarPush(bool capturar)
+        {
+            string nic = tbNIC.Text.Trim();
+            if (nic == "")
+            {
+                MessageBox.Show(capturar ? "Ingrese Numero de Credencial para Enrolar" : "Seleccione Empleado Para Editar Su Informacion");
+                return;
+            }
+
+            // El ID del aparato es el número de credencial: debe existir en nrhempleados
+            _Usuarios.NIC = nic;
+            if (bd.D_BuscarEmp(_Usuarios).Rows.Count == 0)
+            {
+                MessageBox.Show("El numero de credencial " + nic + " no existe en el catalogo de empleados.", "Enrolamiento",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (tbNombre.Text.Trim() == "") buscarEmpleado();
+
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                int pri = cbPrivilegio.SelectedIndex == 1 ? 14 : 0;
+                int id = await AparatosPush.AltaUsuarioAsync(snPush, nic, NombreParaAparato(), pri);
+                string r = await AparatosPush.EsperarAsync(snPush, id, 20);
+                if (r != "OK")
+                {
+                    MessageBox.Show(r == "Error"
+                        ? "El aparato rechazo el alta del empleado."
+                        : "El aparato no respondio. El alta quedo pendiente y se aplicara cuando el aparato se conecte.",
+                        "Enrolamiento", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    await RefrescarPush(false);
+                    return;
+                }
+
+                if (!capturar)
+                    MessageBox.Show("Se Edito La Informacion Del Empleado Seleccionado ");
+                else
+                {
+                    int dedo = cbFingerIndex.SelectedIndex >= 0 ? cbFingerIndex.SelectedIndex : 6;
+                    int idc = await AparatosPush.CapturaAsync(snPush, nic, "huella", dedo);
+                    MessageBox.Show("Favor de registrar 3 veces la Huella en el dispositivo ", "Registro", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    string rc = await AparatosPush.EsperarAsync(snPush, idc, 60);
+                    if (rc == "OK")
+                        MessageBox.Show("Empleado Capturado Correctamente", "Registro", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    else
+                    {
+                        if (rc != "Error") await AparatosPush.CancelarAsync(snPush, idc);
+                        MessageBox.Show("El empleado quedo dado de alta, pero el aparato no confirmo la captura.\n" +
+                            "Registre la huella o el rostro en el aparato: Usuarios > buscar " + nic + " > Editar.",
+                            "Registro", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+
+                Limpiar();
+                await RefrescarPush(true);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo comunicar con el receptor ADMS:\n" + ex.Message);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        private async void BorrarPush()
+        {
+            if (lvUserInfo.SelectedItems.Count == 0)
+            {
+                MessageBox.Show("Seleccione Empleado A Borrar");
+                return;
+            }
+            string pin = lvUserInfo.SelectedItems[0].Text;
+            DialogResult dr = MessageBox.Show("Desea Borrar el Empleado " + pin + " del biometrico (con sus huellas y rostro)?", "Confirmacion",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (dr != DialogResult.Yes) return;
+
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                int id = await AparatosPush.BajaUsuarioAsync(snPush, pin);
+                string r = await AparatosPush.EsperarAsync(snPush, id, 20);
+                MessageBox.Show(r == "OK" ? "Empleado Borrado"
+                    : r == "Error" ? "El aparato rechazo el borrado."
+                    : "El aparato no respondio. El borrado quedo pendiente y se aplicara cuando el aparato se conecte.");
+                Limpiar();
+                await RefrescarPush(r == "OK");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo comunicar con el receptor ADMS:\n" + ex.Message);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        #endregion
 
         public static void ExportListViewToCSV(System.Windows.Forms.ListView listView, string filePath, System.Windows.Forms.ComboBox cbBiometricos)
         {

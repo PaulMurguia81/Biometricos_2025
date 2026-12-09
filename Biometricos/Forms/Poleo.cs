@@ -23,6 +23,7 @@ namespace Biometricos.Forms
         E_Biometricos obj = new E_Biometricos();
         public SDKHelper SDK = new SDKHelper();
         int i;
+        Dictionary<int, string> push = new Dictionary<int, string>(); // aparatos PUSH: id -> SN
 
         public Poleo(Form1 Parent)
         {
@@ -58,6 +59,7 @@ namespace Biometricos.Forms
         public void cargarGrid()
         {
             DataTable dt = bd.D_listado();
+            push = AparatosPush.Cargar(bd);
             dataGridView1.DataSource = dt;
             ChangeGridProperties(dataGridView1);
         }
@@ -82,6 +84,12 @@ namespace Biometricos.Forms
                 obj.ip_biometrico = row.Cells["ip_biometrico"].Value.ToString();
                 obj.descripcion = row.Cells["descripcion"].Value.ToString();
                 
+                // los PUSH ya mandan sus checadas a la BD
+                if (push.ContainsKey(obj.id_biometrico))
+                {
+                    lbSysOutputInfo.Items.Add("Biometrico " + obj.id_biometrico + " es PUSH, se omite");
+                    continue;
+                }
                 i = row.Index;
                 conectarBiometrico();
             }
@@ -178,6 +186,13 @@ namespace Biometricos.Forms
                 obj.id_biometrico = (int)row.Cells["id_biometrico"].Value;
                 obj.ip_biometrico = row.Cells["ip_biometrico"].Value.ToString();
                 obj.descripcion = row.Cells["descripcion"].Value.ToString();
+                // los PUSH ya mandan sus checadas a la BD
+                if (push.ContainsKey(obj.id_biometrico))
+                {
+                    MessageBox.Show("Biometrico " + obj.id_biometrico + " (" + obj.descripcion + "):\n" + AparatosPush.MensajeNoAplica,
+                        "Poleo Manual", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    continue;
+                }
                 i = row.Index;
                 conectarBiometrico();
             }

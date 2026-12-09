@@ -1,0 +1,10 @@
+{
+  // Copiar como conexion.json y poner la cadena real (conexion.json no se sube a Git)
+  "ConnectionStrings": {
+    // PRODUCCION (9090): para usarla, comentar DESARROLLO y descomentar esta
+    // "Informix": "Server=192.9.7.50:9090;UserID=USUARIO;Password=CLAVE;Database=nomrechum;"
+
+    // DESARROLLO (9089)
+    "Informix": "Server=192.9.7.50:9089;UserID=USUARIO;Password=CLAVE;Database=nomrechum;"
+  }
+}

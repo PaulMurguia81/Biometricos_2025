@@ -30,6 +30,7 @@ namespace Biometricos.Forms
         public SDKHelper SDK = new SDKHelper();
         Cargando cargar;
         public bool btnClicked, pingSuccess;
+        Dictionary<int, string> push = new Dictionary<int, string>(); // aparatos PUSH: id -> SN
 
         #endregion
 
@@ -51,6 +52,7 @@ namespace Biometricos.Forms
         public void cargarGrid()
         {
             DataTable dt = bd.D_listado();
+            MarcarPush(dt);
             dataGridView1.DataSource = dt;
             ChangeGridProperties(dataGridView1);
             //gcBiomet.DataSource = dt;
@@ -114,6 +116,7 @@ namespace Biometricos.Forms
             tabla = "";
             lbDeviceTime.Text = "";
             label1.Text = "";
+            tbNumSerie.Text = "";
         }
 
         private void cbMunicipio_SelectedIndexChanged(object sender, EventArgs e)
@@ -183,11 +186,14 @@ namespace Biometricos.Forms
             if (x)
             {
                 int nGuardar = -1, nGuardar1 = -1;
+                string serie;
+                if (!ValidarSeriePush(out serie)) return;
 
                 TextboxAObjeto();
 
                 nGuardar = bd.D_ActualizarBiometrico(objEntidad);
                 nGuardar1 = bd.D_ActualizarBiometricoTablaAnterior(objEntidad); 
+                GuardarSeriePush(objEntidad.id_biometrico, serie);
 
                 if (nGuardar != -1)
                     MessageBox.Show("El Biometrico fue modificado con Exito");
@@ -209,6 +215,9 @@ namespace Biometricos.Forms
                 int nGuardar = -1;
                 TextboxAObjeto();
                 nGuardar = bd.D_InactivarBiometrico(objEntidad);
+                // conserva el SN del aparato PUSH
+                if (push.ContainsKey(objEntidad.id_biometrico))
+                    GuardarSeriePush(objEntidad.id_biometrico, push[objEntidad.id_biometrico]);
 
                 if (nGuardar != -1)
                     MessageBox.Show("El Biometrico fue Cambiado");
@@ -229,11 +238,14 @@ namespace Biometricos.Forms
             if (x)
             {
                 int nGuardar = -1,nGuardar1=-1;
+                string serie;
+                if (!ValidarSeriePush(out serie)) return;
 
                 TextboxAObjeto();
 
                 nGuardar = bd.D_InsertarBiometrico(objEntidad);
                 nGuardar1 = bd.D_InsertarBiometricoTablaAnterior(objEntidad);
+                GuardarSeriePush(objEntidad.id_biometrico, serie);
 
                 if (nGuardar != -1)
                     MessageBox.Show("Error al guardar el biometrico en la BD");
@@ -355,6 +367,9 @@ namespace Biometricos.Forms
             Thread.Sleep(1000);
             foreach (DataGridViewRow hora in dataGridView1.Rows)
             {
+                // los PUSH toman la hora del receptor
+                if (push.ContainsKey(Convert.ToInt32(hora.Cells["id_biometrico"].Value)))
+                    continue;
                 //SDK.GetConnectState1();
                 int ret = 0;
                 ret = SDK.sta_ConnectTCP(lbSysOutputInfo, hora.Cells["ip_biometrico"].Value.ToString(),"4370", "0");
@@ -420,6 +435,19 @@ namespace Biometricos.Forms
                 tbDescrip.Text = row.Cells[4].Value.ToString();
                 
                 ipAddress = tbIpbiomet.Text;
+
+                // aparato PUSH: estado desde el receptor, sin zkemkeeper
+                int id = Convert.ToInt32(row.Cells[0].Value);
+                if (push.ContainsKey(id))
+                {
+                    tbNumSerie.Text = push[id];
+                    Cursor = Cursors.WaitCursor;
+                    lbDeviceTime.Text = AparatosPush.ResumenEstado(push[id]);
+                    label1.Text = tbDescrip.Text.Trim();
+                    Cursor = Cursors.Default;
+                    return;
+                }
+                tbNumSerie.Text = "";
                 getDeviceTime();
             }
         }
@@ -443,6 +471,77 @@ namespace Biometricos.Forms
             }
             Cursor = Cursors.Default;  
         }
+        #region APARATOS PUSH
+
+        // Carga los PUSH y los marca en la columna "tipo"
+        private void MarcarPush(DataTable dt)
+        {
+            push = AparatosPush.Cargar(bd);
+            if (!dt.Columns.Contains("tipo"))
+                dt.Columns.Add("tipo", typeof(string));
+            foreach (DataRow r in dt.Rows)
+                r["tipo"] = push.ContainsKey(Convert.ToInt32(r["id_biometrico"])) ? "PUSH" : "";
+        }
+
+        // Valida el SN capturado ("" = aparato tradicional)
+        private bool ValidarSeriePush(out string serie)
+        {
+            serie = tbNumSerie.Text.Trim().ToUpper();
+            int id;
+            int.TryParse(tbBiomet.Text.Trim(), out id);
+
+            if (serie == "")
+            {
+                if (push.ContainsKey(id))
+                {
+                    DialogResult dr = MessageBox.Show("El biometrico es PUSH y se quitara su numero de serie.\nDejara de recibir checadas del receptor. ¿Continuar?",
+                        "Serie PUSH", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                    return dr == DialogResult.Yes;
+                }
+                return true;
+            }
+
+            if (!AparatosPush.EsNumSeriePush(serie))
+            {
+                MessageBox.Show("Numero de serie invalido: solo letras y numeros (ej. VGU6253300380).\nDejelo vacio si el biometrico no es PUSH.",
+                    "Serie PUSH", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
+            try
+            {
+                int otro = bd.D_BuscarIdPorNumSerie(serie);
+                if (otro != 0 && otro != id)
+                {
+                    MessageBox.Show("Ese numero de serie ya esta asignado al biometrico " + otro + ".",
+                        "Serie PUSH", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo validar el numero de serie: " + ex.Message);
+                return false;
+            }
+            return true;
+        }
+
+        // Escribe el SN en config_biometricosn (solo si es PUSH)
+        private void GuardarSeriePush(int id, string serie)
+        {
+            if (string.IsNullOrEmpty(serie)) return;
+            try
+            {
+                bd.D_GuardarNumSerie(id, serie);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo guardar el numero de serie PUSH: " + ex.Message);
+            }
+        }
+
+        #endregion
+
         private void gvBiomet_RowStyle(object sender, RowStyleEventArgs e)
         {
             //if (e.RowHandle >= 0)

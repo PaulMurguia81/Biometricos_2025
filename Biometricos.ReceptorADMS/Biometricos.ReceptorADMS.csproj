@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Biometricos.ReceptorADMS</RootNamespace>
+    <AssemblyName>Biometricos.ReceptorADMS</AssemblyName>
+    <!-- El driver de IBM solo existe en 64 bits -->
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Documentación de la API (Swagger) -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.11" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <!-- Driver gratuito de IBM para Informix (DRDA), igual que la aplicación de biométricos -->
+    <PackageReference Include="Net.IBM.Data.Db2" Version="8.0.0.500" />
+    <!-- Permite correr también como servicio Windows (alternativa a IIS) -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Manager convertido a .NET 8: DLL compiladas de C:\1) PROYECTOS\managerCore, copiadas a lib -->
+    <Reference Include="TSJBC.ManagerI" HintPath="lib\TSJBC.ManagerI.dll" />
+    <Reference Include="TSJBC.CapaDatosI" HintPath="lib\TSJBC.CapaDatosI.dll" />
+    <!-- Paquetes que usan esas DLL (Odbc/OleDb en CapaDatosI, Drawing en ManagerFTP) -->
+    <PackageReference Include="System.Data.Odbc" Version="8.0.1" />
+    <PackageReference Include="System.Data.OleDb" Version="8.0.1" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Cadena de conexión local: se copia si existe, no se sube a Git -->
+    <Content Update="conexion.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Solo referencia, no se publica -->
+    <Content Update="conexion.ejemplo.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+</Project>
